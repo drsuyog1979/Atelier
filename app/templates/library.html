@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dracula">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atelier Library</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-base-300 text-base-content">
+    <main class="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-8 px-4 py-8 md:px-8">
+      <section class="flex flex-col gap-4 rounded-box bg-base-200 p-6 shadow-xl md:flex-row md:items-end md:justify-between">
+        <div class="space-y-3">
+          <p class="text-sm uppercase tracking-[0.3em] text-primary">Atelier</p>
+          <div class="space-y-2">
+            <h1 class="text-4xl font-bold md:text-5xl">Library</h1>
+            <p class="max-w-2xl text-base-content/70">
+              Browse every imported book by title and author.
+            </p>
+          </div>
+        </div>
+        <a href="/" class="btn btn-outline">Back to search</a>
+      </section>
+
+      <section class="stats stats-vertical w-full bg-base-100 shadow md:stats-horizontal">
+        <div class="stat">
+          <div class="stat-title">Books</div>
+          <div class="stat-value text-primary">{{ stats.books }}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-title">Highlights</div>
+          <div class="stat-value text-secondary">{{ stats.highlights }}</div>
+        </div>
+      </section>
+
+      <section class="space-y-4">
+        {% if books %}
+          {% for book in books %}
+            <article class="card bg-base-200 shadow-lg">
+              <div class="card-body gap-4 md:flex-row md:items-center md:justify-between">
+                <div class="space-y-2">
+                  <h2 class="text-xl font-semibold leading-tight">
+                    <a
+                      href="/library/{{ book.id }}"
+                      class="link link-hover decoration-primary decoration-2 underline-offset-4"
+                    >
+                      {{ book.title }}
+                    </a>
+                  </h2>
+                  <p class="text-sm text-base-content/60">{{ book.author or "Unknown author" }}</p>
+                </div>
+                <div class="badge badge-outline badge-lg">
+                  {{ book.highlight_count }} highlight{{ '' if book.highlight_count == 1 else 's' }}
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        {% else %}
+          <div class="alert shadow">
+            <span>No books imported yet.</span>
+          </div>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>

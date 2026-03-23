@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dracula">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atelier</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-base-300 text-base-content">
+    <main class="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-8 px-4 py-8 md:px-8">
+      <section class="hero rounded-box bg-base-200 shadow-xl">
+        <div class="hero-content w-full flex-col items-start gap-6 py-10">
+          <div class="space-y-3">
+            <p class="text-sm uppercase tracking-[0.3em] text-primary">Atelier</p>
+            <h1 class="text-4xl font-bold md:text-5xl">Semantic search for KOReader highlights</h1>
+            <p class="max-w-2xl text-base-content/70">
+              Single-process FastAPI, SQLite, and one shared MiniLM model instance sized for a Raspberry Pi.
+            </p>
+          </div>
+
+          <div class="stats stats-vertical w-full bg-base-100 shadow md:stats-horizontal">
+            <a
+              href="/library"
+              class="stat transition-colors hover:bg-base-200/80 focus-visible:bg-base-200/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary"
+            >
+              <div class="stat-title flex items-center gap-2">
+                <span>Books</span>
+                <span class="text-xs uppercase tracking-[0.2em] text-primary">View library</span>
+              </div>
+              <div class="stat-value text-primary">{{ stats.books }}</div>
+            </a>
+            <div class="stat">
+              <div class="stat-title">Highlights</div>
+              <div class="stat-value text-secondary">{{ stats.highlights }}</div>
+            </div>
+            <div class="stat">
+              <div class="stat-title">Search Backend</div>
+              <div class="stat-value text-sm md:text-base">{{ search_backend }}</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid gap-6 md:grid-cols-[2fr_1fr]">
+        <div class="card bg-base-200 shadow-xl">
+          <div class="card-body">
+            <h2 class="card-title">Search</h2>
+            <form action="/search" method="get" class="flex flex-col gap-3 md:flex-row">
+              <input
+                type="text"
+                name="query"
+                value="{{ query }}"
+                placeholder="Ask about a concept, quote, or note"
+                class="input input-bordered w-full flex-1"
+              />
+              <button type="submit" class="btn btn-primary">Search</button>
+            </form>
+
+            {% if query %}
+              <p class="text-sm text-base-content/60">
+                {{ results|length }} result{{ '' if results|length == 1 else 's' }} for "{{ query }}"
+              </p>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="card bg-base-200 shadow-xl">
+          <div class="card-body">
+            <h2 class="card-title">Import</h2>
+            <form id="import-form" action="/import" method="post" enctype="multipart/form-data" class="space-y-3">
+              <input
+                id="import-file"
+                type="file"
+                name="file"
+                accept=".json,application/json"
+                class="sr-only"
+                required
+              />
+              <div class="flex flex-col gap-2 rounded-box border border-base-content/10 bg-base-100 p-3 sm:flex-row sm:items-center">
+                <label for="import-file" class="btn btn-outline btn-secondary sm:w-auto">Choose file</label>
+                <span id="import-file-name" class="truncate text-sm text-base-content/70">No file chosen</span>
+              </div>
+              <button id="import-submit" type="submit" class="btn btn-secondary w-full" disabled>Import KOReader JSON</button>
+            </form>
+            <pre id="import-result" class="hidden whitespace-pre-wrap rounded-box bg-base-100 p-3 text-sm"></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="space-y-4">
+        {% if results %}
+          {% for result in results %}
+            <article class="card bg-base-200 shadow-lg">
+              <div class="card-body gap-3">
+                <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+                  <div>
+                    <h3 class="text-lg font-semibold">{{ result.book_title }}</h3>
+                    {% if result.author %}
+                      <p class="text-sm text-base-content/60">{{ result.author }}</p>
+                    {% endif %}
+                  </div>
+                  <div class="badge badge-outline">score {{ result.score }}</div>
+                </div>
+                <p class="leading-7">{{ result.text }}</p>
+                {% if result.note %}
+                  <div class="rounded-box border border-base-content/10 bg-base-100 p-3 text-sm">
+                    {{ result.note }}
+                  </div>
+                {% endif %}
+                <div class="flex flex-wrap gap-2 text-xs text-base-content/60">
+                  {% if result.chapter %}
+                    <span class="badge badge-ghost">{{ result.chapter }}</span>
+                  {% endif %}
+                  {% if result.page %}
+                    <span class="badge badge-ghost">page {{ result.page }}</span>
+                  {% endif %}
+                  {% if result.location %}
+                    <span class="badge badge-ghost">{{ result.location }}</span>
+                  {% endif %}
+                </div>
+              </div>
+            </article>
+          {% endfor %}
+        {% elif query %}
+          <div class="alert">
+            <span>No highlights matched this search yet.</span>
+          </div>
+        {% else %}
+          <div class="alert">
+            <span>Import a KOReader export, then search across your saved highlights.</span>
+          </div>
+        {% endif %}
+      </section>
+    </main>
+
+    <script>
+      const importForm = document.getElementById("import-form");
+      const importFileInput = document.getElementById("import-file");
+      const importFileName = document.getElementById("import-file-name");
+      const importSubmit = document.getElementById("import-submit");
+      const importResult = document.getElementById("import-result");
+
+      const updateImportSelection = () => {
+        const selectedFile = importFileInput.files?.[0];
+        importFileName.textContent = selectedFile ? selectedFile.name : "No file chosen";
+        importSubmit.disabled = !selectedFile;
+      };
+
+      importFileInput.addEventListener("change", updateImportSelection);
+      updateImportSelection();
+
+      importForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        importResult.classList.add("hidden");
+        importResult.textContent = "";
+        importSubmit.disabled = true;
+
+        const response = await fetch("/import", {
+          method: "POST",
+          body: new FormData(importForm),
+        });
+
+        const payload = await response.json();
+        importResult.textContent = JSON.stringify(payload, null, 2);
+        importResult.classList.remove("hidden");
+
+        if (response.ok) {
+          window.setTimeout(() => window.location.reload(), 1200);
+          return;
+        }
+
+        updateImportSelection();
+      });
+    </script>
+  </body>
+</html>

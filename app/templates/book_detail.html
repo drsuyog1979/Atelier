@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dracula">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ book.title }} | Atelier</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css"
+      rel="stylesheet"
+      type="text/css"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-base-300 text-base-content">
+    <main class="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-8 px-4 py-8 md:px-8">
+      <section class="rounded-box bg-base-200 shadow-xl">
+        <div class="hero-content w-full flex-col items-start gap-6 py-10">
+          <div class="space-y-3">
+            <p class="text-sm uppercase tracking-[0.3em] text-primary">Atelier</p>
+            <h1 class="text-4xl font-bold md:text-5xl">{{ book.title }}</h1>
+            <p class="text-lg text-base-content/70">{{ book.author or "Unknown author" }}</p>
+          </div>
+
+          <div class="flex w-full flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div class="stats stats-vertical bg-base-100 shadow md:stats-horizontal">
+              <div class="stat">
+                <div class="stat-title">Highlights</div>
+                <div class="stat-value text-secondary">{{ book.highlight_count }}</div>
+              </div>
+            </div>
+            <div class="flex gap-3">
+              <a href="/library" class="btn btn-outline">Back to library</a>
+              <a href="/" class="btn btn-outline">Search</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="space-y-4">
+        {% if highlights %}
+          {% for highlight in highlights %}
+            <article class="card bg-base-200 shadow-lg">
+              <div class="card-body gap-4">
+                <div class="flex flex-wrap gap-2 text-xs text-base-content/60">
+                  {% if highlight.source_created_at %}
+                    <span class="badge badge-ghost">{{ highlight.source_created_at }}</span>
+                  {% endif %}
+                  {% if highlight.chapter %}
+                    <span class="badge badge-ghost">{{ highlight.chapter }}</span>
+                  {% endif %}
+                  {% if highlight.page %}
+                    <span class="badge badge-ghost">page {{ highlight.page }}</span>
+                  {% endif %}
+                  {% if highlight.location %}
+                    <span class="badge badge-ghost">{{ highlight.location }}</span>
+                  {% endif %}
+                </div>
+                <p class="leading-7">{{ highlight.text }}</p>
+                {% if highlight.note %}
+                  <div class="rounded-box border border-base-content/10 bg-base-100 p-3 text-sm">
+                    {{ highlight.note }}
+                  </div>
+                {% endif %}
+              </div>
+            </article>
+          {% endfor %}
+        {% else %}
+          <div class="alert shadow">
+            <span>No highlights found for this book.</span>
+          </div>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>
